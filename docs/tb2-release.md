@@ -64,7 +64,18 @@ El envío debe estar en tránsito y las fechas deben ser posteriores al inicio y
 
 La referencia completa de recursos y esquemas se publica en `/scalar/v1`. Los endpoints públicos de acceso no requieren Bearer en el contrato OpenAPI. Para las demás operaciones, se utiliza el token de una sesión autorizada.
 
-Para conectar el formulario comercial una vez configurado el proveedor, se establece `contactEndpoint` en `assets/js/config.js` de la landing a `https://friotrack-api-bce6db1b.azurewebsites.net/api/commercial-contacts`. Hasta entonces se conserva el aviso de demostración y no se afirma que una solicitud se haya entregado. El endpoint acepta los campos existentes `name`, `company`, `email`, `phone` y `role` (`carrier`, `producer`, `buyer`, `other`).
+Para conectar el formulario comercial una vez configurado el proveedor, se establece `contactEndpoint` en `assets/js/config.js` de la landing a `https://friotrack-api-bce6db1b.azurewebsites.net/api/commercial-contacts`. Hasta entonces se conserva el aviso de demostración. El recurso acepta `name`, `company`, `email`, `phone` y `role` (`carrier`, `producer`, `buyer`, `other`) y requiere `consent: true`. El consentimiento omitido o falso devuelve `400 requiredConsent`. Una solicitud válida solo obtiene `202` si el envío a través del proveedor configurado se completa. Si el proveedor no está disponible, devuelve `503 contactUnavailable`.
+
+```json
+{
+  "name": "Persona de demostración",
+  "company": "Transportes de ejemplo",
+  "email": "demo@example.test",
+  "phone": "+5112345678",
+  "role": "carrier",
+  "consent": true
+}
+```
 
 ## Calidad y presentación
 
