@@ -59,6 +59,22 @@ try {
  await start();
  check('EF migrations create the relational schema',()=>{assert.ok(Number(sql('SELECT count(*) FROM "__EFMigrationsHistory";'))>=1);assert.ok(Number(sql("SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name <> '__EFMigrationsHistory';"))>=18);});
  const spec=await call('/swagger/v1/swagger.json');check('OpenAPI exposes authenticated domain REST operations',()=>{assert.equal(spec.status,200);for(const endpoint of ['/api/shipments','/api/vehicles','/api/drivers','/api/sensors'])assert.ok(spec.data.paths[endpoint]);});
+ check('OpenAPI distinguishes binary reports from structured JSON errors',()=>{
+  for(const route of ['/api/reports/monthly/pdf','/api/reports/{id}/pdf']){
+   const responses=spec.data.paths[route].get.responses;
+   assert.deepEqual(responses['200'].content['application/pdf'].schema,{type:'string',format:'binary'});
+   assert.equal(responses['401'].content['application/json'].schema.$ref,'#/components/schemas/ErrorResponse');
+   assert.equal(responses['401'].content['application/pdf'],undefined);
+  }
+ });
+ check('Public identity responses describe sessions while organization accounts exclude credentials',()=>{
+  for(const route of ['/api/auth/login','/api/auth/register']){
+   const operation=spec.data.paths[route].post;
+   assert.equal(operation.responses['200'].content['application/json'].schema.$ref,'#/components/schemas/SessionResponse');
+   assert.deepEqual(operation.security,[]);
+  }
+  assert.deepEqual(Object.keys(spec.data.components.schemas.OrganizationAccount.properties).sort(),['email','enabled','id','name','role']);
+ });
  const ui=await call('/swagger/index.html');check('Swagger UI is available',()=>assert.equal(ui.status,200));
  const scalar=await call('/scalar/v1');check('Scalar renders the published OpenAPI reference without a preset token',()=>{assert.equal(scalar.status,200);assert.match(scalar.content,/swagger\/v1\/swagger\.json/);assert.match(scalar.content,/FríoTrack API/);assert.doesNotMatch(scalar.content,/Bearer [A-Za-z0-9_-]{20,}/);});
  const guest=await call('/workspace');check('Workspace rejects anonymous access',()=>assert.equal(guest.status,401));
@@ -189,7 +205,7 @@ try {
  const mail=messages[0];const bodyText=mail.split('\r\n\r\n').slice(1).join('\r\n\r\n');const decoded=/Content-Transfer-Encoding: base64/i.test(mail)?Buffer.from(bodyText.replace(/\s/g,''),'base64').toString('utf8'):bodyText.replace(/=\r\n/g,'').replace(/=3D/gi,'=');
  const resetToken=decoded.match(/token=([A-F0-9]{64})/)[1];
  check('Recovery tokens are delivered through loopback SMTP and stored only as hashes',()=>assert.notEqual(sql('SELECT token_hash FROM password_reset_tokens LIMIT 1;'),resetToken));
- const resetPassword='Replacement!'+randomBytes(18).toString('hex');const reset=await call('/auth/reset-password',{method:'POST',body:{token:resetToken,password:resetPassword}});const repeated=await call('/auth/reset-password',{method:'POST',body:{token:resetToken,password:resetPassword}});
+ const resetPassword='Replacement!'+randomBytes(18).toString('hex');const reset=await call('/auth/reset-password',{method:'POST',body:{token:resetToken.toLowerCase(),password:resetPassword}});const repeated=await call('/auth/reset-password',{method:'POST',body:{token:resetToken,password:resetPassword}});
  const priorSession=await call('/workspace',{token:freshToken});
  check('A recovery token is single-use and revokes previous sessions',()=>{assert.equal(reset.status,204);assert.equal(repeated.status,400);assert.equal(priorSession.status,401);});
  const changed=await call('/auth/login',{method:'POST',body:{email:registration.data.profile.email,password:resetPassword}});const oldPassword=await call('/auth/login',{method:'POST',body:{email:registration.data.profile.email,password}});check('After recovery only the new password can start a session',()=>{assert.equal(changed.status,200);assert.equal(oldPassword.status,401);});
