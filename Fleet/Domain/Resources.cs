@@ -33,7 +33,8 @@ public sealed class Sensor {
     public bool Enabled { get; private set; }
     private Sensor() { }
     public Sensor(string id, string organizationId, string serialCode, string? vehicleId, bool enabled) { Id = id; OrganizationId = organizationId; Update(serialCode, vehicleId, enabled); }
-    public void Update(string serialCode, string? vehicleId, bool enabled) { SerialCode = Rules.Text(serialCode, 80).ToUpperInvariant(); VehicleId = string.IsNullOrWhiteSpace(vehicleId) ? null : vehicleId; Enabled = enabled; }
+    public static string? NormalizeVehicleId(string? vehicleId) => string.IsNullOrWhiteSpace(vehicleId) ? null : vehicleId.Trim();
+    public void Update(string serialCode, string? vehicleId, bool enabled) { SerialCode = Rules.Text(serialCode, 80).ToUpperInvariant(); VehicleId = NormalizeVehicleId(vehicleId); Enabled = enabled; }
 }
 public sealed class FleetAllocation {
     public string Id { get; private set; } = "";
