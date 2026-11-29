@@ -1,4 +1,4 @@
-# FríoTrack Web Services 0.4.0 — Sprint 4
+# FríoTrack Web Services 0.4.1 — Sprint 4
 
 El incremento incorpora consultas mensuales y trimestrales, bitácora operativa, informes PDF, lecturas por lote y administración de acceso dentro de cada empresa. La recuperación de contraseña utiliza el modelo relacional existente; requiere configurar un servidor SMTP para enviar mensajes fuera del entorno de pruebas.
 
@@ -65,3 +65,9 @@ El envío debe estar en tránsito y las fechas deben ser posteriores al inicio y
 La referencia completa de recursos y esquemas se publica en `/scalar/v1`. Los endpoints públicos de acceso no requieren Bearer en el contrato OpenAPI. Para las demás operaciones, se utiliza el token de una sesión autorizada.
 
 Para conectar el formulario comercial una vez configurado el proveedor, se establece `contactEndpoint` en `assets/js/config.js` de la landing a `https://friotrack-api-bce6db1b.azurewebsites.net/api/commercial-contacts`. Hasta entonces se conserva el aviso de demostración y no se afirma que una solicitud se haya entregado. El endpoint acepta los campos existentes `name`, `company`, `email`, `phone` y `role` (`carrier`, `producer`, `buyer`, `other`).
+
+## Calidad y presentación
+
+Los informes respetan `Accept-Language: es` o `en`, incluyen los rangos y la atención de alertas y conservan la procedencia de demostración. Las respuestas de datos usan `no-store`, `nosniff`, `no-referrer` y protección contra inclusión en marcos. El servicio limita las solicitudes a 64 KiB y devuelve errores JSON acotados sin trazas internas. Los cambios de acceso generan un registro estructurado con identificadores y estados; no registran contraseñas ni tokens.
+
+El receptor comercial exige `consent: true` y limita la entrega al buzón configurado. La presencia de iconos sociales no habilita un proveedor SMTP. Las credenciales del proveedor se administran de forma privada.
