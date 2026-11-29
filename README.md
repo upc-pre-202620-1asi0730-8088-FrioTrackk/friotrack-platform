@@ -41,6 +41,8 @@ The API base URL is `http://localhost:5080/api`; interactive Scalar documentatio
 
 The primary demonstration emails are `coordinador@friotrack.app` and `cliente@friotrack.app`. Their passwords are provided through the environment, not this repository. Public registration always creates a cargo client; it cannot select coordinator privileges or arbitrary organization ownership.
 
+The complete public-registration and coordinator-provisioning contract is documented in [docs/public-registration.md](docs/public-registration.md).
+
 For Docker, copy [.env.example](.env.example) to a private `.env`, supply the required database password and optionally enable demonstration seeding. Then run:
 
 ```powershell
