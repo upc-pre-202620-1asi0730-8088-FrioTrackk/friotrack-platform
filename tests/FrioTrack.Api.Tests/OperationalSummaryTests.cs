@@ -1,8 +1,17 @@
 using System.Text.Json.Nodes;
 using FrioTrack.Api.AlertsReporting.Application;
+using FrioTrack.Api.Shared.Application;
 using Xunit;
 namespace FrioTrack.Api.Tests;
 public sealed class OperationalSummaryTests {
+    [Fact]
+    public void Month_requires_a_representable_exclusive_end() {
+        Assert.Throws<ApiError>(() => OperationalReporting.ValidateMonth("9999-12"));
+
+        var state = JsonNode.Parse("""{"shipments":[],"alerts":[]}""")!.AsObject();
+        Assert.Equal("9999-11", OperationalReporting.Summarize(state, "9999-11").Month);
+    }
+
     [Fact] public void Quarter_uses_all_readings_without_averaging_rounded_monthly_averages() {
         var state=JsonNode.Parse("""
         {"shipments":[

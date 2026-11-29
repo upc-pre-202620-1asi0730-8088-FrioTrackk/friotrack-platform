@@ -14,7 +14,9 @@ public sealed class OperationalReporting(RelationalWorkspaceService workspace) :
     static string S(JsonNode? value,string key)=>value?[key]?.ToString()??"";
     public static string ValidateMonth(string? month) {
         month??=DateTimeOffset.UtcNow.ToString("yyyy-MM",CultureInfo.InvariantCulture);
-        if(!DateTime.TryParseExact(month+"-01","yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out _))throw new ApiError("invalidMonth");
+        if (!DateTime.TryParseExact(month + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
+            || (start.Year == DateTime.MaxValue.Year && start.Month == 12))
+            throw new ApiError("invalidMonth");
         return month;
     }
     public static MonthlySummary Summarize(JsonObject state,string month) {
