@@ -20,6 +20,7 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(options=>options.Limits.MaxRequestBodySize=64*1024);
+builder.Services.Configure<IISServerOptions>(options=>options.MaxRequestBodySize=64*1024);
 builder.Services.ConfigureHttpJsonOptions(options => {
     options.SerializerOptions.NumberHandling = JsonNumberHandling.AllowReadingFromString;
     options.SerializerOptions.RespectRequiredConstructorParameters = true;
