@@ -22,8 +22,16 @@ public sealed class UserAccount {
         Id = id; OrganizationId = organizationId; Rules.Require(role is "coordinator" or "cargo-client", "forbidden"); Role = role; PasswordHash = hash; PasswordSalt = salt; Update(name, email, companyName, "en");
     }
     public void Update(string name, string email, string companyName, string? language) {
-        Name = Rules.Text(name, 90, "invalidProfile"); CompanyName = Rules.Text(companyName, 100, "invalidProfile"); Email = Rules.Text(email, 140, "invalidProfile").ToLowerInvariant(); Rules.Require(Regex.IsMatch(Email, @"^[^\s@]+@[^\s@]+\.[^\s@]+$"), "invalidProfile");
-        if (language is not null) { Rules.Require(language is "en" or "es", "invalidLanguage"); Language = language; }
+        var updatedName = Rules.Text(name, 90, "invalidProfile");
+        var updatedCompany = Rules.Text(companyName, 100, "invalidProfile");
+        var updatedEmail = Rules.Text(email, 140, "invalidProfile").ToLowerInvariant();
+        Rules.Require(Regex.IsMatch(updatedEmail, @"^[^\s@]+@[^\s@]+\.[^\s@]+$"), "invalidProfile");
+        Rules.Require(language is null or "en" or "es", "invalidLanguage");
+
+        Name = updatedName;
+        CompanyName = updatedCompany;
+        Email = updatedEmail;
+        Language = language ?? Language;
     }
     public void ChangePassword(string hash, string salt) { PasswordHash=Rules.Text(hash,256,"invalidPassword"); PasswordSalt=Rules.Text(salt,256,"invalidPassword"); }
     public void SetAccess(string role, bool enabled) { Rules.Require(role is "coordinator" or "cargo-client","forbidden"); Role=role; Enabled=enabled; }
