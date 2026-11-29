@@ -5,10 +5,12 @@ using Npgsql;
 
 namespace FrioTrack.Api.Interfaces;
 
-public sealed class ApiErrorMiddleware(RequestDelegate next) {
+public sealed class ApiErrorMiddleware(RequestDelegate next,ILogger<ApiErrorMiddleware> logger) {
     public async Task InvokeAsync(HttpContext context) {
         context.Response.Headers.CacheControl = "no-store";
         context.Response.Headers.XContentTypeOptions = "nosniff";
+        context.Response.Headers["Referrer-Policy"]="no-referrer";
+        context.Response.Headers.XFrameOptions="DENY";
         try { await next(context); }
         catch (ApiError error) { await Error(context,error.Code,error.Status); }
         catch (DomainRuleException error) { await Error(context,error.Code,error.Code=="forbidden"?403:error.Code=="staleShipment"?409:400); }
@@ -20,12 +22,20 @@ public sealed class ApiErrorMiddleware(RequestDelegate next) {
         }
         catch (NpgsqlException) { await Error(context,"databaseUnavailable",503); }
         catch (System.Text.Json.JsonException) { await Error(context,"requiredFields",400); }
-        catch (BadHttpRequestException) { await Error(context,"requiredFields",400); }
+        catch (BadHttpRequestException error) { await Error(context,error.StatusCode==413?"requestTooLarge":"requiredFields",error.StatusCode==413?413:400); }
+        catch (OperationCanceledException) when(context.RequestAborted.IsCancellationRequested) { throw; }
+        catch (Exception error) when(!context.Response.HasStarted) {
+            logger.LogError("Unhandled API failure {ExceptionType}; trace {TraceId}",error.GetType().Name,context.TraceIdentifier);
+            context.Response.Headers["X-Trace-Id"]=context.TraceIdentifier;
+            await Error(context,"unexpected",500);
+        }
     }
     static async Task Error(HttpContext context,string code,int status) {
         context.Response.StatusCode=status;
         var spanish=context.Request.Headers.AcceptLanguage.ToString().StartsWith("es",StringComparison.OrdinalIgnoreCase);
         var message=code switch {
+            "requestTooLarge"=>spanish?"La solicitud supera el tamaño permitido.":"The request exceeds the permitted size.",
+            "requiredConsent"=>spanish?"Acepta las condiciones de tratamiento para continuar.":"Accept the data use conditions to continue.",
             "invalidCredentials"=>spanish?"El correo o la contraseña son incorrectos.":"The email or password is incorrect.",
             "sessionExpired"=>spanish?"Inicia sesión nuevamente.":"Please sign in again.",
             "forbidden"=>spanish?"Tu cuenta no puede realizar esta operación.":"Your account cannot perform this operation.",
