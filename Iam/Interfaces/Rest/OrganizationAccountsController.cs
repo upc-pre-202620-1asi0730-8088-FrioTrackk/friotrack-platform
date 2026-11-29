@@ -1,10 +1,16 @@
 using FrioTrack.Api.Iam.Application.CommandServices;
 using FrioTrack.Api.Iam.Application.QueryServices;
 using FrioTrack.Api.Interfaces;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 namespace FrioTrack.Api.Iam.Interfaces.Rest;
 public sealed record AccountAccessResource(string Role,bool Enabled);
-public sealed record AccountCreateResource(string Name,string Email,string Organization,string Password,string Role="cargo-client");
+public sealed record AccountCreateResource(
+    [property:Required, StringLength(90, MinimumLength=1)] string Name,
+    [property:Required, EmailAddress, StringLength(140)] string Email,
+    [property:Required, StringLength(100, MinimumLength=1)] string Organization,
+    [property:Required, StringLength(128, MinimumLength=12)] string Password,
+    [property:Required, RegularExpression("^(coordinator|cargo-client)$")] string Role="cargo-client");
 [ApiController,Route("api/accounts")]
 public sealed class OrganizationAccountsController(IAccountAccessCommandService commands,IAccountAccessQueryService queries):ControllerBase {
     [EndpointSummary("List accounts in the coordinator's organization")]
