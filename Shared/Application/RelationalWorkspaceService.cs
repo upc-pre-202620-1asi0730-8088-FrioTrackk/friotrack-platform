@@ -196,7 +196,7 @@ public sealed class RelationalWorkspaceService(FrioTrackDbContext db, IPasswordH
             }
             case "saveSensor": {
                 var sensor=id.Length==0?null:await db.Sensors.SingleOrDefaultAsync(x=>x.Id==id && x.OrganizationId==actor.OrganizationId);Require(id.Length==0 || sensor is not null,"notFound",404);
-                var serial=S(p,"serialCode").Trim().ToUpperInvariant();var vehicleId=string.IsNullOrWhiteSpace(S(p,"vehicleId"))?null:S(p,"vehicleId");Require(!await db.Sensors.AnyAsync(x=>x.Id!=id && x.SerialCode==serial),"duplicateSensor",409);
+                var serial=S(p,"serialCode").Trim().ToUpperInvariant();var vehicleId=Sensor.NormalizeVehicleId(S(p,"vehicleId"));Require(!await db.Sensors.AnyAsync(x=>x.Id!=id && x.SerialCode==serial),"duplicateSensor",409);
                 if(vehicleId is not null){Require(await db.Vehicles.AnyAsync(x=>x.Id==vehicleId && x.OrganizationId==actor.OrganizationId),"notFound",404);Require(!await db.Sensors.AnyAsync(x=>x.Id!=id && x.VehicleId==vehicleId),"sensorAssigned",409);Require(!await db.Allocations.AnyAsync(x=>x.VehicleId==vehicleId && x.Status=="reserved"),"assignedResource",409);}
                 if(sensor?.VehicleId is not null)Require(!await db.Allocations.AnyAsync(x=>x.VehicleId==sensor.VehicleId && x.Status=="reserved"),"assignedResource",409);
                 if(sensor is null){sensor=new Sensor("sensor-"+Id(),actor.OrganizationId,serial,vehicleId,B(p,"enabled",true));db.Sensors.Add(sensor);}else sensor.Update(serial,vehicleId,B(p,"enabled",true));result=Object(new{sensor.Id});break;

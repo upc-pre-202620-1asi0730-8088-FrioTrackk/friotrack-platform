@@ -29,10 +29,11 @@ public sealed class AccountSecurityService(FrioTrackDbContext db, IPasswordHashe
         catch(Exception error) when(error is System.Net.Mail.SmtpException or InvalidOperationException){entry.UsedAt=DateTimeOffset.UtcNow;await db.SaveChangesAsync(cancellationToken);logger.LogWarning("Recovery mail delivery failed ({Type}); no token or address recorded.",error.GetType().Name);}
     }
     public async Task Reset(string token,string password,CancellationToken cancellationToken) {
-        if(string.IsNullOrEmpty(token)||token.Length!=64)throw new ApiError("invalidResetToken");
+        if (token is null || token.Length != 64 || token.Any(character => !char.IsAsciiHexDigit(character)))
+            throw new ApiError("invalidResetToken");
         if(password.Length is <12 or >128)throw new ApiError("invalidPassword");
         await using var tx=await db.Database.BeginTransactionAsync(cancellationToken);
-        var digest=Hash(token);
+        var digest=Hash(token.ToUpperInvariant());
         var entry=await db.PasswordResetTokens.AsNoTracking().SingleOrDefaultAsync(x=>x.TokenHash==digest,cancellationToken);
         if(entry is null)throw new ApiError("invalidResetToken");
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({"recovery:"+entry.UserId},0))",cancellationToken);
