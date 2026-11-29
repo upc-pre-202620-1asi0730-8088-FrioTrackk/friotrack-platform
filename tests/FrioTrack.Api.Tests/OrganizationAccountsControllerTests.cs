@@ -1,6 +1,7 @@
 using FrioTrack.Api.Iam.Application.CommandServices;
 using FrioTrack.Api.Iam.Application.QueryServices;
 using FrioTrack.Api.Iam.Interfaces.Rest;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Xunit;
@@ -8,6 +9,18 @@ using Xunit;
 namespace FrioTrack.Api.Tests;
 
 public sealed class OrganizationAccountsControllerTests {
+    [Fact]
+    public void Account_creation_resource_rejects_short_password_and_unknown_role() {
+        var resource = new AccountCreateResource("Name", "person@example.test", "Organization", "short", "administrator");
+        var results = new List<ValidationResult>();
+
+        var valid = Validator.TryValidateObject(resource, new ValidationContext(resource), results, true);
+
+        Assert.False(valid);
+        Assert.Contains(results, error => error.MemberNames.Contains(nameof(AccountCreateResource.Password)));
+        Assert.Contains(results, error => error.MemberNames.Contains(nameof(AccountCreateResource.Role)));
+    }
+
     [Fact]
     public async Task Coordinator_account_creation_returns_created_account_location() {
         var commands = new RecordingAccountCommands();
