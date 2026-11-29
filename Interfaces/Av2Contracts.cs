@@ -15,5 +15,6 @@ public sealed record SensorRequest(string SerialCode, string? VehicleId = null, 
 public sealed record ProfileRequest(string Name, string Email, string Organization, string? Language = null);
 public sealed record ErrorResponse(string Code, string Message);
 public sealed record ProfileResponse(string Id, string Name, string Email, string Organization, string Role, string Language);
+public sealed record SessionResponse(string Token, DateTimeOffset ExpiresAt, ProfileResponse Profile, object State);
 public sealed record WorkspaceResponse(ProfileResponse Profile, object State);
 public sealed record MutationResponse(ProfileResponse Profile, object State, object? Result);
