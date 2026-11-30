@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using FrioTrack.Api.Shared.Infrastructure;
 using FrioTrack.Api.Shared.Domain;
 using FrioTrack.Api.Iam.Application.Ports;
+using FrioTrack.Api.Iam.Application;
 using FrioTrack.Api.Iam.Domain;
 using FrioTrack.Api.ShipmentManagement.Domain;
 using FrioTrack.Api.Monitoring.Domain;
@@ -47,12 +48,12 @@ public sealed class RelationalWorkspaceService(FrioTrackDbContext db, IPasswordH
         return new JsonObject { ["token"] = token, ["expiresAt"] = expires.ToString("O"), ["profile"] = Profile(account), ["state"] = await State(account) };
     }
     public async Task<JsonObject> Register(JsonObject body) {
-        var password = S(body,"password"); Require(password.Length is >= 12 and <= 128, "invalidPassword"); Require(B(body,"consent"),"requiredConsent"); Require(S(body,"role") is "" or "cargo-client", "forbidden",403);
+        var password = S(body,"password"); Require(password.Length is >= 12 and <= 128, "invalidPassword"); Require(B(body,"consent"),"requiredConsent"); var role = PublicRegistrationPolicy.ValidateRole(S(body,"role"));
         var email = S(body,"email").Trim().ToLowerInvariant(); Require(!await db.Users.AnyAsync(x => x.Email == email),"duplicateProfile",409);
         var organizationId = configuration["FRIOTRACK_PUBLIC_ORGANIZATION_ID"] ?? "demo-organization";
         Require(await db.Organizations.AnyAsync(x => x.Id == organizationId), "registrationUnavailable",503);
         var hashed = passwords.Hash(password);
-        var account = new UserAccount("profile-"+Id(),organizationId,S(body,"name"),email,S(body,"organization"),"cargo-client",S(hashed,"hash"),S(hashed,"salt"));
+        var account = new UserAccount("profile-"+Id(),organizationId,S(body,"name"),email,S(body,"organization"),role,S(hashed,"hash"),S(hashed,"salt"));
         db.Users.Add(account); await db.SaveChangesAsync(); return await StartSession(account);
     }
     public async Task Logout(string authorization) {

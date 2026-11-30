@@ -43,6 +43,8 @@ El texto puede consultarse en español mediante `Accept-Language: es`. Los códi
 | Crear o editar flota | `POST /api/vehicles`, `/api/drivers`, `/api/sensors`; `PUT` con ID | Cada recurso usa su esquema propio. Las capacidades, disponibilidad, asignaciones y reservas se validan en el servidor. |
 | Leer notificaciones | `POST /api/notifications/read` | Sin cuerpo; actualiza solo los avisos del destinatario autenticado. |
 | Actualizar perfil | `PUT /api/profiles/me` | Usa `ProfileRequest`; el usuario no puede cambiar su rol ni la propiedad de la empresa. |
+| Crear cuenta de la organización | `POST /api/accounts` | Solo un coordinador autenticado. Crea un cliente de carga o coordinador dentro de la organización del coordinador y devuelve `201`; el correo debe ser nuevo y la contraseña tener 12 a 128 caracteres. |
+| Administrar acceso | `GET /api/accounts`, `PUT /api/accounts/{id}/access` | Solo coordinadores. El cambio de rol o habilitación revoca sesiones y respeta la protección contra auto-bloqueo. |
 | Generar reporte | `POST /api/shipments/{id}/reports` | Envío entregado y autorizado; genera una copia JSON persistida. |
 | Consultar reporte | `GET /api/reports/{id}` | Devuelve la copia generada; el ID se obtiene del comando anterior. |
 
@@ -57,3 +59,17 @@ Ejemplo de transición de un envío programado, utilizando su versión actual:
 ```
 
 Las modificaciones pueden devolver `400` por datos inválidos, `401` por falta de sesión, `403` por permisos, `404` por recurso inexistente o ajeno y `409` por conflicto. Los endpoints de acceso pueden devolver `429` cuando se supera el límite de intentos. Use recursos de demostración para las pruebas; una consulta no modifica el historial ni marca avisos como leídos.
+
+Ejemplo de alta realizada por un coordinador:
+
+```json
+{
+  "name": "Nuevo coordinador",
+  "email": "coordinator@example.test",
+  "organization": "Empresa de cadena fría",
+  "password": "CONTRASENA_PRIVADA_DE_12_CARACTERES",
+  "role": "coordinator"
+}
+```
+
+El endpoint público `/api/auth/register` conserva una política distinta: solo crea `cargo-client`. Consulte [el contrato de registro público](public-registration.md) para diferenciar ambos flujos.
