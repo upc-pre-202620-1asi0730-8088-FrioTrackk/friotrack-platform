@@ -9,6 +9,7 @@ namespace FrioTrack.Api.Iam.Application;
 
 public sealed class AccountAdministration(FrioTrackDbContext db,RelationalWorkspaceService workspace,IPasswordHasher passwords,ILogger<AccountAdministration> logger) : CommandServices.IAccountAccessCommandService,QueryServices.IAccountAccessQueryService {
     public async Task<OrganizationAccount[]> List(string authorization){var actor=await workspace.Account(authorization);if(actor.Role!="coordinator")throw new ApiError("forbidden",403);return await db.Users.AsNoTracking().Where(u=>u.OrganizationId==actor.OrganizationId).OrderBy(u=>u.Name).Select(u=>new OrganizationAccount(u.Id,u.Name,u.Email,u.Role,u.Enabled)).ToArrayAsync();}
+    public async Task<OrganizationAccount?> Find(string authorization,string id){var actor=await workspace.Account(authorization);if(actor.Role!="coordinator")throw new ApiError("forbidden",403);return await db.Users.AsNoTracking().Where(u=>u.Id==id&&u.OrganizationId==actor.OrganizationId).Select(u=>new OrganizationAccount(u.Id,u.Name,u.Email,u.Role,u.Enabled)).SingleOrDefaultAsync();}
     public async Task<OrganizationAccount> Create(string authorization,string name,string email,string organization,string password,string role){
         var actor=await workspace.Account(authorization);if(actor.Role!="coordinator")throw new ApiError("forbidden",403);
         if(role is not ("coordinator" or "cargo-client"))throw new ApiError("forbidden",403);

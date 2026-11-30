@@ -6,6 +6,8 @@ El formulario público no crea organizaciones, no permite elegir una organizaci�
 
 Las cuentas de coordinación se provisionan mediante `POST /api/accounts` y `PUT /api/accounts/{id}/access`, operaciones protegidas que solo puede ejecutar un coordinador de la misma organización. El cambio de rol conserva la validación de envíos asignados y revoca las sesiones cuando corresponde.
 
+El alta devuelve `201` y un encabezado `Location` que permite consultar la cuenta mediante `GET /api/accounts/{id}`. Esa consulta requiere un coordinador de la misma organización y devuelve `404` para cuentas ajenas o inexistentes.
+
 ## Comprobación rápida en Scalar
 
 1. Abrir `/scalar/v1` y ejecutar `POST /api/auth/register` con `consent: true`, una contraseña de 12 a 128 caracteres y un correo nuevo.

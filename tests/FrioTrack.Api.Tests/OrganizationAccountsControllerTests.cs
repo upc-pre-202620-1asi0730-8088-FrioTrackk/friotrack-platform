@@ -1,9 +1,12 @@
 using FrioTrack.Api.Iam.Application.CommandServices;
 using FrioTrack.Api.Iam.Application.QueryServices;
 using FrioTrack.Api.Iam.Interfaces.Rest;
-using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FrioTrack.Api.Tests;
@@ -12,13 +15,16 @@ public sealed class OrganizationAccountsControllerTests {
     [Fact]
     public void Account_creation_resource_rejects_short_password_and_unknown_role() {
         var resource = new AccountCreateResource("Name", "person@example.test", "Organization", "short", "administrator");
-        var results = new List<ValidationResult>();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddControllers();
+        using var provider = services.BuildServiceProvider();
+        var context = new ActionContext(new DefaultHttpContext { RequestServices = provider }, new RouteData(), new ActionDescriptor());
+        provider.GetRequiredService<IObjectModelValidator>().Validate(context, null, "", resource);
 
-        var valid = Validator.TryValidateObject(resource, new ValidationContext(resource), results, true);
-
-        Assert.False(valid);
-        Assert.Contains(results, error => error.MemberNames.Contains(nameof(AccountCreateResource.Password)));
-        Assert.Contains(results, error => error.MemberNames.Contains(nameof(AccountCreateResource.Role)));
+        Assert.False(context.ModelState.IsValid);
+        Assert.Contains(nameof(AccountCreateResource.Password), context.ModelState.Keys);
+        Assert.Contains(nameof(AccountCreateResource.Role), context.ModelState.Keys);
     }
 
     [Fact]
@@ -49,5 +55,6 @@ public sealed class OrganizationAccountsControllerTests {
 
     sealed class EmptyAccountQueries : IAccountAccessQueryService {
         public Task<OrganizationAccount[]> List(string authorization) => Task.FromResult(Array.Empty<OrganizationAccount>());
+        public Task<OrganizationAccount?> Find(string authorization,string id) => Task.FromResult<OrganizationAccount?>(null);
     }
 }
