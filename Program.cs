@@ -46,6 +46,7 @@ if (persistenceMode == "json") {
     builder.Services.AddDbContext<FrioTrackDbContext>(options => options.UseNpgsql(connection));
     builder.Services.AddScoped(typeof(IAggregateRepository<>), typeof(EfAggregateRepository<>));
     builder.Services.AddScoped<RelationalWorkspaceService>();
+    builder.Services.AddScoped<FrioTrack.Api.Billing.Application.SubscriptionService>();
     builder.Services.AddScoped<IAccountSecurityCommandService,AccountSecurityService>();
     builder.Services.AddScoped<IAccountAccessCommandService,AccountAdministration>();
     builder.Services.AddScoped<IAccountAccessQueryService,AccountAdministration>();
@@ -59,7 +60,7 @@ if (persistenceMode == "json") {
     ReportPdfRenderer.ConfigureFonts();
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options => {
-        options.SwaggerDoc("v1", new OpenApiInfo { Title="FríoTrack REST API", Version="0.4.2", Description="Servicio de gestión de envíos refrigerados, flota, alertas e historial. Las lecturas y coordenadas de demostración no representan sensores físicos. Inicie sesión en /api/auth/login y utilice el token opaco recibido en la autenticación Bearer. Accept-Language: es permite consultar los mensajes en español." });
+        options.SwaggerDoc("v1", new OpenApiInfo { Title="FríoTrack REST API", Version="0.5.0", Description="Servicio de gestión de envíos refrigerados, flota, alertas e historial. Las lecturas y coordenadas de demostración no representan sensores físicos. Inicie sesión en /api/auth/login y utilice el token opaco recibido en la autenticación Bearer. Accept-Language: es permite consultar los mensajes en español." });
         options.OperationFilter<PublicOperationFilter>();
         options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme { Type=SecuritySchemeType.Http, Scheme="bearer", BearerFormat="Opaque session token", Description="Use the token returned by login. This is not a JWT." });
         options.AddSecurityRequirement(document => new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer",document)] = [] });
@@ -76,8 +77,8 @@ else {
         .WithTitle("FríoTrack API — Documentación")
         .WithOpenApiRoutePattern("/swagger/{documentName}/swagger.json")
         .DisableAgent());
-    app.UseSwaggerUI(options => { options.SwaggerEndpoint("/swagger/v1/swagger.json", "FríoTrack AV2 v1"); options.DocumentTitle="FríoTrack API documentation"; });
-    app.MapAv2Endpoints();
+    app.UseSwaggerUI(options => { options.SwaggerEndpoint("/swagger/v1/swagger.json", "FríoTrack v1"); options.DocumentTitle="FríoTrack API documentation"; });
+    app.MapResourceEndpoints();
     app.MapControllers();
     app.MapGet("/api/capabilities",(IAccountSecurityCommandService service,FrioTrack.Api.CommercialContact.Application.Ports.ICommercialContactMail contact)=>new{passwordRecovery=service.RecoveryAvailable,commercialContact=contact.IsConfigured,monthlyPdf=true,analytics=true,quarterlyAnalytics=true}).WithTags("Health");
     await DatabaseInitializer.Initialize(app);
