@@ -83,6 +83,25 @@ try {
  const cargo=await call('/auth/login',{method:'POST',body:{email:'cliente@friotrack.app',password:clientPassword,role:'coordinator'}});
  check('Account roles are determined by PostgreSQL-backed identity',()=>{assert.equal(owner.status,200);assert.equal(cargo.status,200);assert.equal(owner.data.profile.role,'coordinator');assert.equal(cargo.data.profile.role,'cargo-client');});
  const token=owner.data.token,clientToken=cargo.data.token;
+ const catalog=await call('/billing/plans');
+ check('Public billing catalog is explicitly simulated and server-priced',()=>{assert.equal(catalog.status,200);assert.equal(catalog.data.simulation,true);assert.equal(catalog.data.plans[0].monthlyPrice,79);});
+ const billingDenied=await call('/billing/orders',{token:clientToken});
+ check('Cargo clients cannot access organization billing',()=>assert.equal(billingDenied.status,403));
+ const purchase=await call('/billing/orders',{method:'POST',token,body:{planId:'basic',method:'card',amount:1}});
+ check('Creating an order ignores client prices and persists the organization',()=>{assert.equal(purchase.status,201);assert.equal(purchase.data.amount,79);assert.equal(purchase.data.simulation,true);assert.equal(sql(`SELECT count(*) FROM subscription_orders WHERE id='${purchase.data.id}';`),'1');});
+ const paid=await call('/billing/orders/'+purchase.data.id+'/simulation',{method:'POST',token,body:{outcome:'approved'}});
+ const duplicatePayment=await call('/billing/orders/'+purchase.data.id+'/simulation',{method:'POST',token,body:{outcome:'approved'}});
+ check('Simulated approval is idempotent and preserves its original validity',()=>{assert.equal(paid.status,200);assert.equal(paid.data.status,'approved');assert.equal(Date.parse(duplicatePayment.data.validUntil),Date.parse(paid.data.validUntil));});
+ const changedPayment=await call('/billing/orders/'+purchase.data.id+'/simulation',{method:'POST',token,body:{outcome:'rejected'}});
+ check('A completed simulation cannot be rewritten to another outcome',()=>assert.equal(changedPayment.status,409));
+ const receipt=await fetch(base+'/api/billing/orders/'+purchase.data.id+'/receipt.pdf',{headers:{Authorization:'Bearer '+token}});
+ const receiptBytes=Buffer.from(await receipt.arrayBuffer());
+ check('Demonstration receipts download as authorized PDF',()=>{assert.equal(receipt.status,200);assert.equal(receiptBytes.subarray(0,5).toString(),'%PDF-');});
+ for(const language of ['es','en']){
+  const legal=await fetch(base+'/api/legal/terms.pdf',{headers:{'Accept-Language':language}});const bytes=Buffer.from(await legal.arrayBuffer());
+  check('Terms PDF is public and available in '+language,()=>{assert.equal(legal.status,200);assert.equal(bytes.subarray(0,5).toString(),'%PDF-');});
+ }
+
  const provisionEmail='provision-'+randomBytes(6).toString('hex')+'@example.invalid';
  const provisionBody={name:'Provisioned Coordinator',email:provisionEmail,organization:'Demonstration',password,role:'coordinator'};
  const provision=await call('/accounts',{method:'POST',token,body:provisionBody});

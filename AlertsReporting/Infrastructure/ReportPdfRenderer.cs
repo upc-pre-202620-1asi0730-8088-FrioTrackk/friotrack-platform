@@ -62,7 +62,7 @@ public sealed class ReportPdfRenderer : FrioTrack.Api.AlertsReporting.Applicatio
             if(fragment.Length>0)yield return fragment;
         }
     }
-    static byte[] Render(string title,IEnumerable<string> lines) {
+    public static byte[] Render(string title,IEnumerable<string> lines) {
         using var doc=new PdfDocument();doc.Info.Title="FríoTrack — "+title;doc.Info.Author="BlackStartup";
         var font=new XFont("FrioTrack Sans",10,XFontStyleEx.Regular);var heading=new XFont("FrioTrack Sans",18,XFontStyleEx.Regular);XGraphics? graphics=null;double y=0;int number=0;PdfPage page=null!;
         void NewPage(){graphics?.Dispose();page=doc.AddPage();page.Size=PdfSharp.PageSize.A4;graphics=XGraphics.FromPdfPage(page);number++;graphics.DrawString("FríoTrack",heading,XBrushes.DarkBlue,new XPoint(42,46));graphics.DrawString(title,font,XBrushes.Black,new XPoint(42,67));graphics.DrawLine(XPens.LightGray,42,80,page.Width.Point-42,80);graphics.DrawString("BlackStartup | "+number,font,XBrushes.Gray,new XPoint(42,page.Height.Point-28));y=104;}
