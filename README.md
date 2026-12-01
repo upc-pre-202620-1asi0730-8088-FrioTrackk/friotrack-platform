@@ -93,7 +93,7 @@ Mutation responses preserve `{profile,state,result}` for the frontend gateway. A
 | `Shared/Infrastructure/Migrations` | Initial migration and EF model snapshot. |
 | `Interfaces` | Typed REST requests, endpoints, documentation and localized error responses. |
 
-The initial schema has **18 tables**: the prior 17-table design plus `auth_sessions` for opaque server sessions. Public identifiers remain bounded strings to preserve existing fixture and UI references; this increment does not claim that historical IDs are UUIDs. Aggregate boundaries are distinct from table boundaries. Cross-context persistence references use IDs, while domain classes have no dependency on EF Core or ASP.NET.
+The initial schema has **19 tables**: the prior 17-table design plus `auth_sessions` for opaque server sessions. Public identifiers remain bounded strings to preserve existing fixture and UI references; this increment does not claim that historical IDs are UUIDs. Aggregate boundaries are distinct from table boundaries. Cross-context persistence references use IDs, while domain classes have no dependency on EF Core or ASP.NET.
 
 Scheduling and reservation changes share one EF transaction. A PostgreSQL transaction-scoped advisory lock serializes operational writers within an organization before availability is read, preventing double booking across API instances. `Shipment.Version` is also an optimistic concurrency token. Cancellation and delivery release reservations; started shipments cannot be cancelled or deleted. The current implementation favors a small modular monolith over independently deployed context services.
 
@@ -119,3 +119,18 @@ Domain tests cover invalid intervals, reservation preconditions, lifecycle/versi
 The historical JSON store is not automatically imported or overwritten by application startup. The 14 November 2026 deployment used a reviewed transactional import and retained a private backup before switching to PostgreSQL. The published service uses PostgreSQL with automatic migrations and seeding disabled. Its source revision, package hash and Kudu deployment are recorded in the [deployment receipt](docs/redeployment-api.json). See [contribution workflow](CONTRIBUTING.md) for branches and release conventions.
 
 El Sprint 4 incluye consultas trimestrales, filtros REST, bitácora por periodo y usuario, baja lógica de recursos y receptor comercial SMTP configurable. Los contratos y las condiciones de activación del correo se describen en [la documentación del incremento](docs/tb2-release.md).
+
+## Subscription demonstration and legal documents
+
+The Billing context records academic payment simulations in PostgreSQL. No bank credentials are collected and no money is charged. The server selects prices from the catalog: basic PEN 79/month and pro PEN 199/month. Simulated card, Yape and transfer methods support approved, rejected and pending outcomes. Approved orders retain one calendar month of test validity; repeating the same result does not renew it.
+
+| Resource | Method | Access |
+| --- | --- | --- |
+| `/api/billing/plans` | GET | Public |
+| `/api/billing/orders` | GET, POST | Coordinator, own organization |
+| `/api/billing/orders/{id}` | GET | Coordinator, own organization |
+| `/api/billing/orders/{id}/simulation` | POST | Coordinator, own organization |
+| `/api/billing/orders/{id}/receipt.pdf` | GET | Coordinator, own organization |
+| `/api/legal/terms.pdf` | GET | Public, ES/EN through Accept-Language |
+
+The `SubscriptionOrders` migration adds one table without changing existing operational records. PDF receipts are clearly marked as demonstrations, with no tax or payment value. The legal PDF is generated from the same versioned terms shown by the application.

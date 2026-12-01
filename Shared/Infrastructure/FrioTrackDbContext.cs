@@ -29,7 +29,15 @@ public sealed class FrioTrackDbContext(DbContextOptions<FrioTrackDbContext> opti
     public DbSet<AuthSession> Sessions => Set<AuthSession>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
 
+    public DbSet<FrioTrack.Api.Billing.Domain.SubscriptionOrder> SubscriptionOrders => Set<FrioTrack.Api.Billing.Domain.SubscriptionOrder>();
     protected override void OnModelCreating(ModelBuilder model) {
+        model.Entity<FrioTrack.Api.Billing.Domain.SubscriptionOrder>(b => {
+            b.ToTable("subscription_orders", t => { t.HasCheckConstraint("ck_subscription_simulation", "simulation = true"); t.HasCheckConstraint("ck_subscription_status", "status IN ('pending','approved','rejected')"); });
+            b.HasKey(o => o.Id); b.Property(o => o.Version).IsConcurrencyToken();
+            b.HasIndex(o => new { o.OrganizationId, o.CreatedAt });
+            b.HasOne<Organization>().WithMany().HasForeignKey(o => o.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<UserAccount>().WithMany().HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
         model.Entity<Organization>().ToTable("organizations").HasKey(x => x.Id);
         model.Entity<UserAccount>(b => {
             b.ToTable("users", t => t.HasCheckConstraint("ck_user_role", "role IN ('coordinator','cargo-client')")); b.HasKey(x => x.Id); b.HasIndex(x => x.Email).IsUnique(); b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
