@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace FrioTrack.Api.Interfaces;
 
 public sealed record LoginRequest(string Email, string Password);
+public sealed record CompanyRegistrationRequest(string Name, string Email, string Organization, string Password, bool Consent, string PlanId = "basic");
 public sealed record RegistrationRequest(string Name, string Email, string Organization, string Password, bool Consent, string Role = "cargo-client");
 public sealed record ShipmentRequest(string Cargo, decimal Weight, string Origin, string Destination, string CustomerId, string VehicleId, string DriverId, decimal MinTemp, decimal MaxTemp, decimal MinHumidity, decimal MaxHumidity, DateTimeOffset Departure, DateTimeOffset Arrival, long Version = 0, int ToleranceMinutes = 0);
 public sealed record TransitionRequest(long Version, string Status, string Note = "");
