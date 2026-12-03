@@ -129,6 +129,27 @@ try {
  const registration=await call('/auth/register',{method:'POST',body:{name:'Validation Client',email:`client-${nonce}@example.invalid`,organization:'Demonstration',password,consent:true}});
  check('A newly registered client starts without shipment access',()=>{assert.equal(registration.status,200);assert.equal(registration.data.state.shipments.length,0);});
  const freshToken=registration.data.token;
+ const companyDraft={name:'Company owner',email:`owner-${nonce}@example.invalid`,organization:'New carrier',password,consent:true,planId:'pro',organizationId:'demo-organization',role:'admin'};
+ const company=await call('/auth/companies',{method:'POST',body:companyDraft});
+ check('Company signup creates an isolated coordinator and an empty workspace',()=>{
+   assert.equal(company.status,200);assert.equal(company.data.profile.role,'coordinator');
+   assert.equal(company.data.state.shipments.length,0);assert.equal(company.data.state.profiles.length,1);
+   assert.notEqual(sql(`SELECT organization_id FROM users WHERE email='${companyDraft.email}';`),'demo-organization');
+ });
+ const ownerToken=company.data.token;
+ const outsideOrder=await call('/billing/orders/'+purchase.data.id,{token:ownerToken});
+ check('New company coordinators cannot access another company order',()=>assert.equal(outsideOrder.status,404));
+ const newOrder=await call('/billing/orders',{method:'POST',token:ownerToken,body:{planId:'pro',period:'year',method:'transfer',amount:1}});
+ check('Annual orders use the server catalog and persist the selected period',()=>{assert.equal(newOrder.status,201);assert.equal(newOrder.data.amount,1990);assert.equal(newOrder.data.period,'year');});
+ const confirmation=await call('/billing/orders/'+newOrder.data.id+'/confirmation',{method:'POST',token:ownerToken,body:{}});
+ const repeatedSubscription=await call('/billing/orders/'+newOrder.data.id+'/confirmation',{method:'POST',token:ownerToken,body:{}});
+ check('Subscription confirmation is idempotent and grants one year',()=>{assert.equal(confirmation.status,200);assert.equal(confirmation.data.status,'approved');assert.equal(Date.parse(repeatedSubscription.data.validUntil),Date.parse(confirmation.data.validUntil));assert.equal(Date.parse(confirmation.data.validUntil)>Date.parse(confirmation.data.paidAt)+360*86400000,true);});
+ const deniedConfirmation=await call('/billing/orders/'+newOrder.data.id+'/confirmation',{method:'POST',token:clientToken,body:{}});
+ check('Cargo clients cannot confirm subscriptions',()=>assert.equal(deniedConfirmation.status,403));
+ const organizationsBefore=sql('SELECT count(*) FROM organizations;');
+ const duplicateCompany=await call('/auth/companies',{method:'POST',body:companyDraft});
+ const invalidCompany=await call('/auth/companies',{method:'POST',body:{...companyDraft,email:`invalid-owner-${nonce}@example.invalid`,planId:'unknown'}});
+ check('Invalid or duplicate company signup does not leave an orphan organization',()=>{assert.equal(duplicateCompany.status,409);assert.equal(invalidCompany.status,400);assert.equal(sql('SELECT count(*) FROM organizations;'),organizationsBefore);});
  const v=await mutate('/vehicles',{plate:'AV2-'+nonce.slice(0,3),capacity:10,enabled:true},token);const vehicle=v.result;
  const d=await mutate('/drivers',{name:'Integration Driver',license:'LIC-'+nonce,enabled:true},token);const driver=d.result;
  const s=await mutate('/sensors',{serialCode:'SEN-'+nonce,vehicleId:null,enabled:true},token);const sensor=s.result;

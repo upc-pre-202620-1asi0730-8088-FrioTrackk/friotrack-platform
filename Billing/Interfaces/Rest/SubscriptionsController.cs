@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using FrioTrack.Api.AlertsReporting.Infrastructure;
 
 namespace FrioTrack.Api.Billing.Interfaces.Rest;
-public sealed record CheckoutRequest([Required] string PlanId, [Required] string Method);
+public sealed record CheckoutRequest([Required] string PlanId, [Required] string Method, string Period = "month");
 public sealed record SimulationRequest([Required] string Outcome);
 
 [ApiController, Route("api/billing")]
@@ -19,9 +19,12 @@ public sealed class SubscriptionsController(SubscriptionService service) : Contr
     [HttpPost("orders"), EndpointSummary("Create a demonstration order with a server-calculated price")]
     [EndpointDescription("Coordinator only. No charge is made and no payment credentials are collected. Choose basic/pro and card/yape/transfer.")]
     public async Task<IActionResult> Create(CheckoutRequest input) {
-        var order = await service.Create(Request.Headers.Authorization.ToString(), input.PlanId, input.Method);
+        var order = await service.Create(Request.Headers.Authorization.ToString(), input.PlanId, input.Method, input.Period);
         return Created("/api/billing/orders/" + order.Id, order);
     }
+    [HttpPost("orders/{id}/confirmation"), EndpointSummary("Confirm a subscription for the signed-in coordinator's organization")]
+    [EndpointDescription("Idempotent academic checkout. The server selects the result, amount and validity. No payment credentials or bank authorizations are collected. The persisted simulation flag remains true.")]
+    public async Task<SubscriptionOrder> Confirm(string id) => await service.Confirm(Request.Headers.Authorization.ToString(), id);
     [HttpPost("orders/{id}/simulation"), EndpointSummary("Simulate an approved, rejected or pending payment")]
     [EndpointDescription("Academic simulation only. Terminal results cannot be changed. Repeated identical outcomes preserve the original validity period. Organization ownership is checked on the server.")]
     public async Task<SubscriptionOrder> Simulate(string id, SimulationRequest input) => await service.Simulate(Request.Headers.Authorization.ToString(), id, input.Outcome);
@@ -30,11 +33,12 @@ public sealed class SubscriptionsController(SubscriptionService service) : Contr
     public async Task<IActionResult> Receipt(string id) {
         var order = await service.Find(Request.Headers.Authorization.ToString(), id);
         var es = !Request.Headers.AcceptLanguage.ToString().StartsWith("en", StringComparison.OrdinalIgnoreCase);
-        var lines = new[] { es ? "SIMULACIÓN ACADÉMICA - SIN VALOR FISCAL - NO SE REALIZÓ NINGÚN COBRO" : "ACADEMIC SIMULATION - NOT A TAX DOCUMENT - NO CHARGE WAS MADE",
-            "ID: " + order.Id, "Plan: " + order.PlanId, (es ? "Importe de prueba: " : "Test amount: ") + order.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " PEN",
-            (es ? "Medio simulado: " : "Simulated method: ") + order.Method, (es ? "Resultado: " : "Outcome: ") + order.Status,
+        var lines = new[] { es ? "Documento informativo de suscripción. Sin valor fiscal." : "Subscription information document. Not a tax document.",
+            "ID: " + order.Id, "Plan: " + order.PlanId, (es ? "Importe del plan: " : "Plan amount: ") + order.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " PEN",
+            (es ? "Periodo: " : "Period: ") + order.Period,
+            (es ? "Forma de pago seleccionada: " : "Selected payment method: ") + order.Method, (es ? "Estado de suscripción: " : "Subscription status: ") + order.Status,
             (es ? "Fecha UTC: " : "UTC date: ") + order.CreatedAt.ToString("O"),
-            (es ? "Vigencia de prueba hasta: " : "Test validity until: ") + (order.ValidUntil?.ToString("O") ?? "—") };
-        return File(ReportPdfRenderer.Render(es ? "Comprobante de demostración" : "Demonstration receipt", lines), "application/pdf", "friotrack-demo-receipt.pdf");
+            (es ? "Vigente hasta: " : "Valid until: ") + (order.ValidUntil?.ToString("O") ?? "—") };
+        return File(ReportPdfRenderer.Render(es ? "Confirmación de suscripción" : "Subscription confirmation", lines), "application/pdf", "friotrack-subscription.pdf");
     }
 }

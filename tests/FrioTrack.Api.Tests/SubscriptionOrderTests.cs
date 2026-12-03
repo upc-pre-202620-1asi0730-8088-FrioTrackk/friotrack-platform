@@ -28,4 +28,16 @@ public sealed class SubscriptionOrderTests {
         order.Simulate("pending", Now); Assert.Null(order.ValidUntil);
         Assert.Throws<DomainRuleException>(() => order.Simulate("paid", Now));
     }
+    [Fact] public void Annual_checkout_charges_ten_months_and_grants_a_calendar_year() {
+        var order = new SubscriptionOrder("org","user","pro","yape",Now,"year");
+        order.Confirm(Now);
+        order.Confirm(Now.AddDays(2));
+        Assert.Equal(1990m,order.Amount);
+        Assert.Equal(Now.AddYears(1),order.ValidUntil);
+        Assert.Equal(Now,order.PaidAt);
+        Assert.Equal(2,order.Version);
+        Assert.True(order.Simulation);
+    }
+    [Fact] public void Invalid_period_does_not_create_an_order() =>
+        Assert.Throws<DomainRuleException>(() => new SubscriptionOrder("org","user","basic","card",Now,"week"));
 }

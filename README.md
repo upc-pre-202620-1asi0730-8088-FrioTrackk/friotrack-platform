@@ -39,7 +39,7 @@ The API base URL is `http://localhost:5080/api`; interactive Scalar documentatio
 | `FRIOTRACK_ORIGINS` | Explicit CORS origins; defaults to `http://localhost:5173,http://127.0.0.1:5173`. |
 | `FRIOTRACK_DATA_FILE` | Used only in explicit legacy JSON mode; never read or rewritten by PostgreSQL mode. |
 
-The primary demonstration emails are `coordinador@friotrack.app` and `cliente@friotrack.app`. Their passwords are provided through the environment, not this repository. Public registration always creates a cargo client; it cannot select coordinator privileges or arbitrary organization ownership.
+Public cargo-client registration cannot select coordinator privileges or arbitrary organization ownership. Company signup uses the separate `POST /api/auth/companies` endpoint to create an isolated organization and its first coordinator.
 
 The complete public-registration and coordinator-provisioning contract is documented in [docs/public-registration.md](docs/public-registration.md).
 
@@ -120,17 +120,18 @@ The historical JSON store is not automatically imported or overwritten by applic
 
 El Sprint 4 incluye consultas trimestrales, filtros REST, bitácora por periodo y usuario, baja lógica de recursos y receptor comercial SMTP configurable. Los contratos y las condiciones de activación del correo se describen en [la documentación del incremento](docs/tb2-release.md).
 
-## Subscription demonstration and legal documents
+## Company checkout and subscription documents
 
-The Billing context records academic payment simulations in PostgreSQL. No bank credentials are collected and no money is charged. The server selects prices from the catalog: basic PEN 79/month and pro PEN 199/month. Simulated card, Yape and transfer methods support approved, rejected and pending outcomes. Approved orders retain one calendar month of test validity; repeating the same result does not renew it.
+The landing passes plan, period and language to company signup. The new coordinator continues to checkout, while existing coordinators can sign in without losing that selection. The server calculates PEN 79/month for Basic or PEN 199/month for Professional. Annual billing costs ten monthly payments and grants one calendar year. Confirmation is organization-scoped and idempotent. The academic environment does not contact a financial institution or collect bank credentials.
 
 | Resource | Method | Access |
 | --- | --- | --- |
 | `/api/billing/plans` | GET | Public |
 | `/api/billing/orders` | GET, POST | Coordinator, own organization |
 | `/api/billing/orders/{id}` | GET | Coordinator, own organization |
+| `/api/billing/orders/{id}/confirmation` | POST | Coordinator, own organization |
 | `/api/billing/orders/{id}/simulation` | POST | Coordinator, own organization |
 | `/api/billing/orders/{id}/receipt.pdf` | GET | Coordinator, own organization |
 | `/api/legal/terms.pdf` | GET | Public, ES/EN through Accept-Language |
 
-The `SubscriptionOrders` migration adds one table without changing existing operational records. PDF receipts are clearly marked as demonstrations, with no tax or payment value. The legal PDF is generated from the same versioned terms shown by the application.
+The `SubscriptionBillingPeriod` migration adds a period column with a monthly default, preserving existing orders. Subscription PDFs summarize the selected plan and validity and have no tax value. Legal PDFs use the same versioned terms as the application.
