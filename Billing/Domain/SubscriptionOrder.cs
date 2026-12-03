@@ -12,6 +12,7 @@ public sealed class SubscriptionOrder {
     public string OrganizationId { get; private set; } = "";
     public string UserId { get; private set; } = "";
     public string PlanId { get; private set; } = "";
+    public string Period { get; private set; } = "month";
     public string Method { get; private set; } = "";
     public decimal Amount { get; private set; }
     public string Currency { get; private set; } = "PEN";
@@ -22,17 +23,19 @@ public sealed class SubscriptionOrder {
     public DateTimeOffset? ValidUntil { get; private set; }
     public long Version { get; private set; } = 1;
     private SubscriptionOrder() { }
-    public SubscriptionOrder(string organizationId, string userId, string planId, string method, DateTimeOffset now) {
+    public SubscriptionOrder(string organizationId, string userId, string planId, string method, DateTimeOffset now, string period = "month") {
         var plan = PlanCatalog.Find(planId);
         Rules.Require(method is "card" or "yape" or "transfer", "requiredFields");
+        Rules.Require(period is "month" or "year", "requiredFields");
         Id = Guid.NewGuid().ToString(); OrganizationId = organizationId; UserId = userId;
-        PlanId = plan.Id; Amount = plan.MonthlyPrice; Method = method; CreatedAt = now;
+        PlanId = plan.Id; Period = period; Amount = plan.MonthlyPrice * (period == "year" ? 10 : 1); Method = method; CreatedAt = now;
     }
+    public void Confirm(DateTimeOffset now) => Simulate("approved", now);
     public void Simulate(string outcome, DateTimeOffset now) {
         Rules.Require(outcome is "approved" or "rejected" or "pending", "requiredFields");
         if (Status == outcome) return;
         Rules.Require(Status == "pending", "staleShipment");
         Status = outcome; Version++;
-        if (outcome == "approved") { PaidAt = now; ValidUntil = now.AddMonths(1); }
+        if (outcome == "approved") { PaidAt = now; ValidUntil = Period == "year" ? now.AddYears(1) : now.AddMonths(1); }
     }
 }
