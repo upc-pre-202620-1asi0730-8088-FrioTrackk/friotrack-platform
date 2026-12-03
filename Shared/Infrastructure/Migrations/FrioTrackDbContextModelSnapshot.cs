@@ -289,6 +289,14 @@ namespace FrioTrack.Api.Shared.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("paid_at");
 
+                    b.Property<string>("Period")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasDefaultValue("month")
+                        .HasColumnName("period");
+
                     b.Property<string>("PlanId")
                         .IsRequired()
                         .HasMaxLength(100)

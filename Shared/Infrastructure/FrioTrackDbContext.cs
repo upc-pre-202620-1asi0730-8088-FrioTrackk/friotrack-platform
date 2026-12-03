@@ -34,6 +34,7 @@ public sealed class FrioTrackDbContext(DbContextOptions<FrioTrackDbContext> opti
         model.Entity<FrioTrack.Api.Billing.Domain.SubscriptionOrder>(b => {
             b.ToTable("subscription_orders", t => { t.HasCheckConstraint("ck_subscription_simulation", "simulation = true"); t.HasCheckConstraint("ck_subscription_status", "status IN ('pending','approved','rejected')"); });
             b.HasKey(o => o.Id); b.Property(o => o.Version).IsConcurrencyToken();
+            b.Property(o => o.Period).HasDefaultValue("month");
             b.HasIndex(o => new { o.OrganizationId, o.CreatedAt });
             b.HasOne<Organization>().WithMany().HasForeignKey(o => o.OrganizationId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<UserAccount>().WithMany().HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.Restrict);

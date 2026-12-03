@@ -56,6 +56,21 @@ public sealed class RelationalWorkspaceService(FrioTrackDbContext db, IPasswordH
         var account = new UserAccount("profile-"+Id(),organizationId,S(body,"name"),email,S(body,"organization"),role,S(hashed,"hash"),S(hashed,"salt"));
         db.Users.Add(account); await db.SaveChangesAsync(); return await StartSession(account);
     }
+    public async Task<JsonObject> RegisterCompany(JsonObject body) {
+        var password = S(body,"password");
+        CompanyRegistration.Validate(password, B(body,"consent"), S(body,"planId"));
+        var email = S(body,"email").Trim().ToLowerInvariant();
+        Require(!await db.Users.AnyAsync(x => x.Email == email), "duplicateProfile",409);
+        var organization = CompanyRegistration.NewOrganization(S(body,"organization"));
+        var hashed = passwords.Hash(password);
+        var account = new UserAccount("profile-"+Id(),organization.Id,S(body,"name"),email,organization.Name,"coordinator",S(hashed,"hash"),S(hashed,"salt"));
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        db.Organizations.Add(organization);
+        db.Users.Add(account);
+        var response = await StartSession(account);
+        await transaction.CommitAsync();
+        return response;
+    }
     public async Task Logout(string authorization) {
         await Account(authorization); var hash = Digest(authorization[7..]); var session = await db.Sessions.SingleAsync(x => x.TokenHash == hash); db.Sessions.Remove(session); await db.SaveChangesAsync();
     }
