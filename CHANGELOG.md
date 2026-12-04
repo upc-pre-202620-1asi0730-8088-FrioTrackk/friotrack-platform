@@ -1,11 +1,16 @@
 # Changelog
 
-## 0.5.1 - 2026-12-03
+Delivery milestones are versioned independently from application build numbers.
 
-- Add isolated company signup with an initial coordinator.
-- Support monthly and annual subscription confirmation with server-calculated prices.
+## Version 2.0.0
 
-## 0.5.0 - 2026-12-01
+TB2. Analytics, audit, reports, atomic telemetry batches, account provisioning, email recovery, company signup and subscription pricing.
 
-- Add organization-scoped subscription and payment demonstrations.
-- Provide versioned terms and PDF downloads.
+[Release](https://github.com/upc-pre-202620-1asi0730-8088-FrioTrackk/friotrack-platform/releases/tag/v2.0.0)
+
+## Version 1.0.0
+
+AV2. Relational persistence, organization-scoped operations, resource reservation checks, monitoring, alerts and Scalar/OpenAPI documentation.
+
+[Release](https://github.com/upc-pre-202620-1asi0730-8088-FrioTrackk/friotrack-platform/releases/tag/v1.0.0)
+
